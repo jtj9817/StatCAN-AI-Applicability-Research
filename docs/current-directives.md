@@ -8,34 +8,11 @@
 2. **RAG fundamentals documentation** -- First-principles explanation of embeddings, vector databases, and retrieval pipelines documented in `docs/rag-first-principles.md`.
 3. **RAG tooling evaluation** -- Research on candidate embedding models (BGE-M3, EmbeddingGemma-300M, mxbai-embed-large-v1, keyword-encoder), vector databases (zvec, pgvector), and rerankers (jina-reranker-v3, mxbai-rerank-base-v2) documented in `docs/rag-tooling-evaluation.md`.
 4. **StatCAN data catalog** -- Comprehensive catalog of 13,127 data products across 5 types, 31 subjects, 32 geographic levels, 12 frequencies, 609 surveys, and 15 WDS API methods. Documented in `catalog/statcan-data-catalog.md`.
+5. **Network traffic analysis** -- Playwright MCP network monitoring across all StatCAN product types (Tables, PUMFs, Profiles, Visualizations, Search). Key findings: site is overwhelmingly server-side rendered (Java Struts + ColdFusion); WDS REST API at `/t1/wds/rest/` is the only live JSON API (16 methods, no auth); search/filter has no API (URL params with full page reloads); census profiles on separate `www12.statcan.gc.ca` infrastructure; visualizations are the only pages making live AJAX calls. Documented in `docs/statcan-network-analysis.md`.
 
 ---
 
 ## Active Directives
-
-### Directive 1: Network Traffic Analysis of StatCAN Data Retrieval
-
-**Objective:** Use Playwright MCP with network monitoring to observe how the StatCAN website retrieves data from its back-end for each catalog type.
-
-**Method:**
-- Browse each data product type (Tables, PUMFs, Profiles, Visualizations, Maps) on statcan.gc.ca
-- Capture network requests using Playwright's `browser_network_requests` tool
-- Document the actual API endpoints, request/response formats, headers, and payloads
-- Identify patterns: REST vs SOAP, JSON vs XML vs CSV, pagination schemes, authentication tokens (if any)
-
-**Targets to inspect:**
-| Product Type | Starting URL | What to Observe |
-|---|---|---|
-| Data Tables | `www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=XXXXXXXXXX` | How table data is fetched, AJAX calls, coordinate/vector resolution |
-| WDS API | `www150.statcan.gc.ca/t1/tbl1/en/dtps` | Direct API method calls and responses |
-| Public Use Microdata | Catalogue download pages | File retrieval endpoints, download mechanisms |
-| Census Profiles | `www12.statcan.gc.ca/census-recensement/...` | Profile data loading, geographic filtering |
-| Data Visualizations | Interactive dashboard pages (e.g., `71-607-X`) | Underlying data feeds powering visualizations |
-| Search/Filter | `www150.statcan.gc.ca/n1/en/type/data` | Faceted search API, how subjects/geography/frequency filters resolve |
-
-**Deliverable:** `docs/statcan-network-analysis.md` -- complete mapping of back-end API endpoints, request patterns, and response structures.
-
----
 
 ### Directive 2: Thorough API & Method Analysis
 
@@ -93,13 +70,13 @@
 ## Execution Order
 
 ```
-Directive 1 (Network Analysis)
+Directive 1 (Network Analysis)    ✓ COMPLETE
      │
      ▼
-Directive 2 (API Deep-Dive)    ← builds on network findings
+Directive 2 (API Deep-Dive)    ← builds on network findings  ◄── NEXT
      │
      ▼
 Directive 3 (Scraping Plan)    ← informed by confirmed API behavior
 ```
 
-Directives 1 and 2 will be executed with heavy use of Playwright MCP network monitoring. Directive 3 is a planning exercise that synthesizes findings into an actionable Python implementation strategy.
+Directive 2 will use Playwright MCP network monitoring to deep-dive into each discovered endpoint. Directive 3 is a planning exercise that synthesizes findings into an actionable Python implementation strategy.

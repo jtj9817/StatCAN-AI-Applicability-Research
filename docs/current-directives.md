@@ -9,40 +9,11 @@
 3. **RAG tooling evaluation** -- Research on candidate embedding models (BGE-M3, EmbeddingGemma-300M, mxbai-embed-large-v1, keyword-encoder), vector databases (zvec, pgvector), and rerankers (jina-reranker-v3, mxbai-rerank-base-v2) documented in `docs/rag-tooling-evaluation.md`.
 4. **StatCAN data catalog** -- Comprehensive catalog of 13,127 data products across 5 types, 31 subjects, 32 geographic levels, 12 frequencies, 609 surveys, and 15 WDS API methods. Documented in `catalog/statcan-data-catalog.md`.
 5. **Network traffic analysis** -- Playwright MCP network monitoring across all StatCAN product types (Tables, PUMFs, Profiles, Visualizations, Search). Key findings: site is overwhelmingly server-side rendered (Java Struts + ColdFusion); WDS REST API at `/t1/wds/rest/` is the only live JSON API (16 methods, no auth); search/filter has no API (URL params with full page reloads); census profiles on separate `www12.statcan.gc.ca` infrastructure; visualizations are the only pages making live AJAX calls. Documented in `docs/statcan-network-analysis.md`.
+6. **API & method analysis** -- Live-tested all WDS REST API methods (catalog, metadata, data retrieval, bulk download, change detection, code sets) and discovered a separate Census Profile SDMX API at `api.statcan.gc.ca`. Documented complete request/response schemas, error handling patterns (HTTP 405/406/415/500), coordinate format requirements (10-position mandatory), batch request support, and response wrapper inconsistencies. Also documented table viewer download actions and census bulk download mechanisms with GEONO codes. Documented in `docs/statcan-api-analysis.md`.
 
 ---
 
 ## Active Directives
-
-### Directive 2: Thorough API & Method Analysis
-
-**Objective:** Fully document every API method and data retrieval mechanism StatCAN uses, beyond the publicly documented WDS.
-
-**Scope:**
-- **WDS API (documented):** Deep-dive into all 15 methods -- actual request/response examples, parameter formats, error handling, rate behavior
-- **Undocumented/internal APIs:** Endpoints discovered via network monitoring that power the website but aren't in the public WDS docs
-- **SDMX endpoints:** How SDMX requests are structured and what metadata they return
-- **Search API:** How the faceted search at `/n1/en/type/data` resolves filters, pagination, and sorting
-- **Census API:** Separate infrastructure at `www12.statcan.gc.ca` -- how census profiles and data are served
-- **Geospatial services:** Boundary file endpoints, map tile services
-
-**Analysis per endpoint:**
-```
-- URL pattern
-- HTTP method (GET/POST)
-- Required parameters
-- Optional parameters
-- Request headers (Content-Type, Accept, cookies, tokens)
-- Response format (JSON/XML/CSV/SDMX)
-- Response structure (schema)
-- Pagination mechanism
-- Rate limiting behavior (observed)
-- Error responses
-```
-
-**Deliverable:** `docs/statcan-api-analysis.md` -- complete API reference derived from observation.
-
----
 
 ### Directive 3: Python Scraping Strategy
 
@@ -73,10 +44,10 @@
 Directive 1 (Network Analysis)    ✓ COMPLETE
      │
      ▼
-Directive 2 (API Deep-Dive)    ← builds on network findings  ◄── NEXT
+Directive 2 (API Deep-Dive)       ✓ COMPLETE
      │
      ▼
-Directive 3 (Scraping Plan)    ← informed by confirmed API behavior
+Directive 3 (Scraping Plan)    ← informed by confirmed API behavior  ◄── NEXT
 ```
 
-Directive 2 will use Playwright MCP network monitoring to deep-dive into each discovered endpoint. Directive 3 is a planning exercise that synthesizes findings into an actionable Python implementation strategy.
+Directive 3 is a planning exercise that synthesizes findings from Directives 1 and 2 into an actionable Python implementation strategy.

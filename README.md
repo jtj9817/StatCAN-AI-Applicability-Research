@@ -81,30 +81,142 @@ Areas to explore as the catalog and tooling mature:
 - **Natural-language report generation**: End-to-end pipelines from research question to draft statistical briefing, with full provenance tracking.
 - **Anomaly alerting**: Continuous monitoring of key indicators with AI-powered anomaly detection and contextualization.
 
+## Key Constraints
+
+- **No LangChain or similar frameworks** — All LLM integration uses provider APIs directly
+- **StatCAN WDS API** — Free, no authentication required for open data
+- **Bilingual support** — StatCAN data is EN/FR; embedding model handles both languages
+- **Git hygiene** — Data files (CSV, Parquet, SQLite DBs) are gitignored; only code and documentation are committed
+- **Table identifiers** — Format is `XX-XX-XXXX-XX` (e.g., `32-10-0359-01`)
+- **Rate limiting** — 10 req/s target (40% safety margin below StatCAN's 25 req/s limit)
+
 ## Project Structure
 
 ```
 StatCAN-AI-Applicability-Research/
-├── README.md
-├── LICENSE
-├── .gitignore
-├── catalog/           # StatCAN data type catalog and annotations
-├── rag/               # RAG pipeline implementations (direct API, no LangChain)
-├── agents/            # Autonomous agent and sub-agent prototypes
-├── maintenance/       # Data maintenance and monitoring tools
-├── notebooks/         # Exploratory analysis and prototyping
-├── tests/             # Test suite
-└── docs/              # Extended documentation and research notes
+├── README.md              # This file
+├── CLAUDE.md              # Project guidelines for AI-assisted development
+├── LICENSE                # MIT License
+├── .gitignore             # Git exclusions (data files, vector stores, etc.)
+├── catalog/               # StatCAN data type catalog and annotations
+│   └── statcan-data-catalog.md
+├── docs/                  # Research documentation and analysis
+│   ├── current-directives.md
+│   ├── statcan-network-analysis.md
+│   ├── statcan-api-analysis.md
+│   ├── scraping-strategy.md
+│   ├── rag-tooling-evaluation.md
+│   └── rag-first-principles.md
+├── rag/                   # RAG pipeline implementations (direct API, no LangChain)
+├── agents/                # Autonomous agent and sub-agent prototypes
+├── maintenance/           # Data maintenance and monitoring tools
+├── notebooks/             # Exploratory analysis and prototyping
+└── tests/                 # Test suite
 ```
+
+## Current Status
+
+**Phase**: Research and architecture definition (pre-implementation)
+
+The project has completed foundational research and is ready to move into implementation:
+
+### Completed Work
+
+1. **Data Catalog** — [`catalog/statcan-data-catalog.md`](catalog/statcan-data-catalog.md)
+   - Comprehensive catalog of 13,127 StatCAN data products
+   - Schema definitions and metadata for all major data types
+
+2. **Network Traffic Analysis** — [`docs/statcan-network-analysis.md`](docs/statcan-network-analysis.md)
+   - Mapped StatCAN website architecture (Java Struts + ColdFusion)
+   - Identified live APIs (WDS REST API, Census SDMX API)
+   - Documented data access patterns and download mechanisms
+
+3. **API Analysis** — [`docs/statcan-api-analysis.md`](docs/statcan-api-analysis.md)
+   - Tested all 16 WDS REST API methods with live examples
+   - Documented API quirks, error handling, and rate limits
+   - Validated data retrieval patterns for automated collection
+
+4. **Data Collection Strategy** — [`docs/scraping-strategy.md`](docs/scraping-strategy.md)
+   - Python architecture for automated data collection
+   - 4 specialized pipelines: Tables, Census, PUMFs, Catalog
+   - Incremental update strategy and rate limiting design
+
+5. **Tooling Evaluation** — [`docs/rag-tooling-evaluation.md`](docs/rag-tooling-evaluation.md)
+   - Evaluated embedding models, vector stores, and rerankers
+   - Finalized technology stack (see Architecture Decisions below)
+
+### Architecture Decisions
+
+| Component | Choice | Rationale |
+|-----------|--------|-----------|
+| **Embedding model** | BGE-M3 | 8K context, hybrid dense+sparse, MIT license, EN/FR support |
+| **Vector store (prototype)** | zvec | In-process, sparse vector support, zero infrastructure |
+| **Vector store (production)** | pgvector | SQL JOINs with vectors, ACID guarantees, metadata filtering |
+| **Reranker** | jina-reranker-v3 | Best BEIR quality at research scale |
+| **LLM** | Anthropic Claude | Direct API calls (no LangChain) |
+| **Data pipeline** | httpx + polars | Async HTTP, CSV→Parquet transformation |
+| **Metadata store** | SQLite | Lightweight, serverless, ACID |
+
+### Key Findings
+
+**StatCAN Architecture:**
+- Server-side rendered (Java Struts `.action` pages + ColdFusion `.cfm` for census)
+- WDS REST API at `/t1/wds/rest/` — 16 methods, no authentication, 25 req/s per IP limit
+- Census SDMX API at `api.statcan.gc.ca/census-recensement/profile/sdmx/rest/` — full REST API
+- Full table downloads: `/n1/tbl/csv/{8-digit-PID}-eng.zip` (no auth required)
+- PUMFs: direct ZIP downloads at `/n1/pub/{cat-id}/{issue}/{date}-CSV.zip`
+
+**Data Access Patterns:**
+- 8,073 data tables available via WDS API (not 13K — catalog includes non-table products)
+- Incremental updates via `getChangedCubeList/{date}` endpoint
+- Table identifiers: 10-digit format (e.g., `1710000901` = table `17-10-0009-01`)
+- Download URLs use 8-digit PID (drop last 2 digits)
 
 ## Getting Started
 
-This project is in the early research phase. Setup instructions and dependencies will be documented as components are developed.
+### For Developers
 
-**Prerequisites** (expected):
-- Python 3.11+
-- Access to StatCAN Web Data Service (free, no authentication required for open data)
-- API key for an LLM provider (Anthropic Claude recommended)
+This project targets **Python 3.11+** and uses the **Anthropic API** directly (no LangChain).
+
+**Prerequisites:**
+- Python 3.11 or later
+- API key for Anthropic Claude ([get one here](https://console.anthropic.com/))
+- No authentication required for StatCAN data access (open data)
+
+**Key Documents:**
+- [`CLAUDE.md`](CLAUDE.md) — Project guidelines for AI-assisted development
+- [`docs/current-directives.md`](docs/current-directives.md) — Active work items and execution order
+- [`docs/rag-first-principles.md`](docs/rag-first-principles.md) — RAG architecture principles
+
+### Next Steps
+
+The project is ready to move from research into implementation. The next phase will implement:
+1. Data collection pipelines for tables, census data, and PUMFs
+2. Vector store population with StatCAN metadata
+3. RAG pipeline for natural-language querying
+4. Autonomous agents for dataset discovery and analysis
+
+## Contributing
+
+This project uses AI-assisted development with Claude Code. See [`CLAUDE.md`](CLAUDE.md) for:
+- Architecture decisions and their rationale
+- Coding standards and constraints
+- Active work items in [`docs/current-directives.md`](docs/current-directives.md)
+
+When working on this codebase:
+- Read `CLAUDE.md` first to understand project conventions
+- Check `docs/current-directives.md` for the current work queue
+- Follow the "no LangChain" principle — use provider APIs directly
+- Never commit data files (CSV, Parquet, SQLite DBs) — only code and documentation
+
+## Useful Links
+
+- [Statistics Canada Web Data Service (WDS) API](https://www.statcan.gc.ca/en/developers/wds)
+- [StatCAN Open Data Portal](https://www.statcan.gc.ca/en/developers)
+- [Census SDMX API Documentation](https://www.statcan.gc.ca/en/developers/sdmx/census-profile)
+- [Anthropic Claude API](https://docs.anthropic.com/)
+- [BGE-M3 Embedding Model](https://huggingface.co/BAAI/bge-m3)
+- [jina-reranker-v3](https://huggingface.co/jinaai/jina-reranker-v3)
 
 ## License
 
